@@ -110,6 +110,7 @@ async function validateMedia(
 }
 
 async function validateSlug(
+  supabase: SupabaseClient,
   slug: string,
   excludeId?: string
 ): Promise<PressArticleActionResult | null> {
@@ -117,7 +118,7 @@ async function validateSlug(
     return null;
   }
 
-  const taken = await isPressSlugTaken(slug, excludeId);
+  const taken = await isPressSlugTaken(supabase, slug, excludeId);
 
   if (taken) {
     return {
@@ -182,7 +183,7 @@ export async function createPressArticleAction(
     return mediaError;
   }
 
-  const slugError = await validateSlug(input.slug);
+  const slugError = await validateSlug(adminContext.supabase, input.slug);
 
   if (slugError) {
     return slugError;
@@ -195,6 +196,14 @@ export async function createPressArticleAction(
     .single();
 
   if (error || !data) {
+    // Race condition fallback: another save took the slug between check and insert.
+    if (error?.code === "23505") {
+      return {
+        success: false,
+        error: PRESS_ERRORS.slugTaken,
+        fieldErrors: { slug: PRESS_ERRORS.slugTaken },
+      };
+    }
     console.error("[press] createPressArticleAction insert failed", error);
     return { success: false, error: PRESS_ERRORS.generic };
   }

@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import {
   createPublicClient,
   isSupabaseConfigured,
@@ -71,7 +73,12 @@ function asPressRecord(row: Record<string, unknown>): PressArticleRecord {
   return row as unknown as PressArticleRecord;
 }
 
+/**
+ * Must receive the admin's authenticated client: with the public client,
+ * RLS hides drafts/archived rows and a duplicate slug slips through.
+ */
 export async function isPressSlugTaken(
+  supabase: SupabaseClient,
   slug: string,
   excludeId?: string
 ): Promise<boolean> {
@@ -79,7 +86,6 @@ export async function isPressSlugTaken(
     return false;
   }
 
-  const supabase = createPublicClient();
   let query = supabase
     .from("press_articles")
     .select("id")

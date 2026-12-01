@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
+  createClient,
   createPublicClient,
   isSupabaseConfigured,
 } from "@/lib/auth/session";
@@ -154,7 +155,8 @@ export async function fetchPressArticlesList(
   }
 
   try {
-    const supabase = createPublicClient();
+    // Admin-only: must use the admin's session, otherwise RLS hides drafts.
+    const supabase = await createClient();
     const sort = SORT_CONFIG[query.sort];
     const from = (query.page - 1) * PRESS_PAGE_SIZE;
     const to = from + PRESS_PAGE_SIZE - 1;
@@ -230,7 +232,8 @@ export async function fetchPressArticleById(
   }
 
   try {
-    const supabase = createPublicClient();
+    // Admin-only: must use the admin's session, otherwise RLS hides drafts.
+    const supabase = await createClient();
     const { data, error } = await supabase
       .from("press_articles")
       .select(
